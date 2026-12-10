@@ -22,3 +22,10 @@
       scenario_version: "{{ forklift_upgrade_version_final }}"
     - foreman_server_repositories
     - foreman_proxy_content
+  post_tasks:
+    # Temporary workaround for https://projects.theforeman.org/issues/40131
+    - name: Reindex PostgreSQL databases after a nightly upgrade
+      command: reindexdb --all
+      become: true
+      become_user: postgres
+      when: forklift_upgrade_version_final == 'nightly'
