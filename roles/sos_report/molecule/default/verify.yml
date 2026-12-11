@@ -1,0 +1,25 @@
+---
+- name: Verify Debian-family package selection
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Load Debian-family variables
+      ansible.builtin.include_vars: "{{ playbook_dir }}/../../vars/Debian.yml"
+
+    - name: Select sos on Debian 13 and later without changing other hosts
+      ansible.builtin.assert:
+        that:
+          - sos_package == sos_case.package
+      vars:
+        ansible_facts: "{{ sos_case.facts }}"
+      loop:
+        - facts: {distribution: Debian, distribution_major_version: '12'}
+          package: sosreport
+        - facts: {distribution: Debian, distribution_major_version: '13'}
+          package: sos
+        - facts: {distribution: Debian, distribution_major_version: '14'}
+          package: sos
+        - facts: {distribution: Ubuntu, distribution_major_version: '24'}
+          package: sosreport
+      loop_control:
+        loop_var: sos_case
