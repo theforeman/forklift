@@ -9,6 +9,34 @@
   vars_files:
     - ../vars/upgrade_base.yml
     - ../vars/repos_release.yml
+  pre_tasks:
+    # Temporary: PostgreSQL 13's patched catalog cannot upgrade to 15.19.
+    # Remove this block once CentOS Stream 9 ships PostgreSQL 15.20 or later.
+    - name: Limit PostgreSQL 13 to upgrade-compatible builds on Stream 9 nightly
+      when:
+        - pipeline_version == 'nightly'
+        - ansible_facts['distribution'] == 'CentOS'
+        - ansible_facts['distribution_major_version'] == '9'
+      vars:
+        pg13_exclusion: 'postgresql*-13.23-1[0-9].el9*'
+      block:
+        - name: Read the DNF configuration
+          ansible.builtin.slurp:
+            src: /etc/dnf/dnf.conf
+          register: dnf_conf
+
+        - name: Append the PostgreSQL exclusion without dropping existing exclusions
+          community.general.ini_file:
+            path: /etc/dnf/dnf.conf
+            section: main
+            option: "{{ item }}"
+            value: >-
+              {{ ((dnf_main.get('excludepkgs', '') ~ ' ' ~ dnf_main.get('exclude', ''))
+                  .replace(',', ' ').split() + [pg13_exclusion])
+                 | unique(case_sensitive=true) | join(',') }}
+          vars:
+            dnf_main: "{{ (dnf_conf.content | b64decode | community.general.from_ini).get('main', {}) }}"
+          loop: "{{ (['excludepkgs', 'exclude'] | intersect(dnf_main.keys() | list)) or ['excludepkgs'] }}"
   roles:
     - role: vagrant_workarounds
     - role: forklift_versions
