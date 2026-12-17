@@ -14,22 +14,6 @@
   when:
     - ansible_facts['os_family'] == 'Debian'
 
-# CentOS Stream 9 ships postgresql-13.23-11 with the CVE-2026-6460 fix, but its
-# postgresql:15 module (15.19) lacks it, so pg_upgrade 13 -> 15 fails with
-# 'unrecognized parameter "pg_attver"'. Keep 13 on 13.23-9 until Stream 9 has
-# postgresql:15 >= 15.20, then drop this task.
-# https://github.com/postgres/postgres/commit/c23382f0a81195537fceeae974ed0fd0b1bdfe88
-- name: don't install postgresql 13 builds that can't be upgraded on CentOS Stream 9
-  community.general.ini_file:
-    path: /etc/dnf/dnf.conf
-    section: main
-    option: excludepkgs
-    value: 'postgresql*-13.23-1[0-9].el9*'
-  when:
-    - ansible_facts['os_family'] == 'RedHat'
-    - ansible_facts['distribution_major_version'] == '9'
-    - ansible_facts['distribution'] == 'CentOS'
-
 # workaround for mirrors.edge.kernel.org being unroutable from some CI networks,
 # it is the default mirror in /etc/apt/sources.list of the generic/ubuntu* boxes
 - name: find apt sources using mirrors.edge.kernel.org
