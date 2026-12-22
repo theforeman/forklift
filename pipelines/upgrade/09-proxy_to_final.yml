@@ -24,8 +24,8 @@
     - foreman_proxy_content
   post_tasks:
     # Temporary workaround for https://projects.theforeman.org/issues/40131
-    - name: Reindex PostgreSQL databases after a nightly upgrade
+    - name: Reindex PostgreSQL databases after upgrading to nightly or 5.1
       command: reindexdb --all
       become: true
       become_user: postgres
-      when: forklift_upgrade_version_final == 'nightly'
+      when: forklift_upgrade_version_final in ['nightly', '5.1']
