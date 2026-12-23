@@ -1,2 +1,6 @@
 ---
-sos_package: sosreport
+# Debian 13 provides the sos CLI in sos; older Debian-family releases can still use sosreport.
+sos_package: >-
+  {{ 'sos' if ansible_facts['distribution'] == 'Debian'
+     and (ansible_facts['distribution_major_version'] | int) >= 13
+     else 'sosreport' }}
